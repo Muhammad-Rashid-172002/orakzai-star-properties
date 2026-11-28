@@ -1,0 +1,8 @@
+{
+  "_comment": "Edit list for the hero film. Put approved source clips in media-src/ (not committed), set in/out seconds, then run: npm run build:film",
+  "output": { "width": 1920, "height": 1080, "fps": 30, "crossfade": 0.9 },
+  "grade": { "contrast": 1.06, "saturation": 1.04, "warmth": 0.04, "vignette": true },
+  "clips": [
+    { "file": "media-src/01-aerial.mp4", "in": 0, "out": 5, "credit": { "title": "", "author": "", "source": "Pexels", "url": "" } }
+  ]
+}

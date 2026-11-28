@@ -1,0 +1,7 @@
+{
+  "_comment": "Edit list for the self-rendered CGI film (see scripts/villa/README.md).",
+  "note": "Illustrative CGI visualisation — not a specific listing",
+  "output": { "width": 1920, "height": 1080, "fps": 30, "crossfade": 0.5, "sharpen": 0.6 },
+  "grade": { "contrast": 1.04, "saturation": 1.06, "warmth": 0.03, "vignette": true },
+  "clips": [ { "file": "media-src/villa-cgi-master.mp4", "in": 0, "out": 9.85, "credit": { "title": "", "author": "", "source": "", "url": "" } } ]
+}

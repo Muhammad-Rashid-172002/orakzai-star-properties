@@ -1,0 +1,70 @@
+@import '@fontsource/playfair-display/400.css';
+@import '@fontsource/playfair-display/500.css';
+@import '@fontsource/playfair-display/400-italic.css';
+@import '@fontsource-variable/manrope';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  body { @apply bg-pearl font-sans text-ink antialiased; overflow-x: clip; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  ::selection { background: #d4a017; color: #0b0b0b; }
+  :focus-visible { outline: 2px solid #d4a017; outline-offset: 2px; }
+}
+
+@layer components {
+  .container-site { @apply mx-auto w-full max-w-site px-5 sm:px-8; }
+  .eyebrow { @apply inline-flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[.28em] text-gold-deep; }
+  .eyebrow::before { content: ''; @apply h-px w-8 bg-gradient-to-r from-gold to-gold-deep; }
+  .eyebrow-light { @apply text-gold; }
+  .h-display { @apply font-display font-normal leading-[1.05] tracking-[-.01em]; }
+  .btn-gold {
+    background: linear-gradient(135deg, #e9c766 0%, #d4a017 45%, #b8860b 100%);
+    background-size: 160% 160%;
+    background-position: 0% 0%;
+  }
+  .btn-gold:hover { background-position: 100% 100%; }
+  .gold-text {
+    background: linear-gradient(120deg, #f3e6c0 0%, #d4a017 40%, #b8860b 70%, #e9c766 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .gold-rule { @apply h-px w-full origin-left bg-gradient-to-r from-transparent via-gold to-transparent; }
+  .card-lux { @apply rounded-2xl bg-white shadow-card ring-1 ring-ink/[.04]; }
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B8860B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .nav-link { @apply relative py-2 text-[14px] font-semibold text-ink/80 transition-colors hover:text-ink; }
+  .nav-link::after { content: ''; @apply absolute -bottom-0.5 left-0 h-[1.5px] w-full origin-right scale-x-0 bg-gold transition-transform duration-500; }
+  .nav-link:hover::after, .nav-link.active::after { @apply origin-left scale-x-100; }
+  .nav-link.active { @apply text-ink; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .prose-lux p { @apply mb-4 text-[16px] leading-[1.8] text-ink/75; }
+  .prose-lux h2 { @apply mb-3 mt-10 font-display text-2xl text-ink; }
+  .prose-lux ul { @apply mb-4 list-disc space-y-1 pl-5 text-ink/75; }
+}
+
+/* Tilt cards */
+.tilt { transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+.tilt-glare { pointer-events: none; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(600px circle at var(--gx, 50%) var(--gy, 0%), rgba(255,236,180,.18), transparent 40%); opacity: 0; transition: opacity .4s; }
+.tilt:hover .tilt-glare { opacity: 1; }
+
+/* Desktop cursor accent */
+.lux-cursor { position: fixed; left: 0; top: 0; z-index: 130; pointer-events: none; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 9999px; border: 1px solid rgba(212,160,23,.75); transition: width .3s, height .3s, margin .3s, background-color .3s, opacity .3s; mix-blend-mode: normal; }
+.lux-cursor.is-hover { width: 64px; height: 64px; margin: -32px 0 0 -32px; background: rgba(212,160,23,.12); }
+.lux-cursor-dot { position: fixed; left: 0; top: 0; z-index: 131; pointer-events: none; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 9999px; background: #d4a017; }
+
+/* Reveal defaults — elements stay visible if JS/animations are unavailable */
+.js-anim [data-reveal] { opacity: 0; }
+.page-enter { animation: pageIn .6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .js-anim [data-reveal] { opacity: 1 !important; }
+}
