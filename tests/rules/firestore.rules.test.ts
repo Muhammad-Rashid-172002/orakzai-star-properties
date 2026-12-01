@@ -27,10 +27,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'properties/pub1'), property({ createdAt: t, updatedAt: t }));
     await setDoc(doc(db, 'properties/sold1'), property({ status: 'sold', createdAt: t, updatedAt: t }));
     await setDoc(doc(db, 'properties/draft1'), property({ status: 'draft', createdAt: t, updatedAt: t }));
-    await setDoc(doc(db, 'properties/demo-p1'), property({ isDemo: true, createdAt: t, updatedAt: t }));
     await setDoc(doc(db, 'agents/agt-on'), agent({ active: true, createdAt: t }));
     await setDoc(doc(db, 'agents/agt-off'), agent({ active: false, createdAt: t }));
-    await setDoc(doc(db, 'categories/cat1'), { name: 'Villa', segment: 'residential', isDemo: false });
+    await setDoc(doc(db, 'categories/cat1'), { name: 'Villa', segment: 'residential' });
     await setDoc(doc(db, 'config/public'), { content: {}, company: { whatsapp: '971500000000' }, settings: {}, updatedAt: t });
     await setDoc(doc(db, 'config/secret'), { x: 1 });
     await setDoc(doc(db, 'inquiries/inq1'), { ...inquiry('visitor-1'), createdAt: t, updatedAt: t });
@@ -47,14 +46,14 @@ function property(over: Record<string, unknown> = {}) {
     reference: 'OSP-1001', title: 'Marina Apartment', description: 'Sea views.', listingType: 'sale',
     status: 'available', price: 1500000, categoryId: 'cat1', locationId: 'loc1', bedrooms: 2, bathrooms: 2,
     area: 1200, parking: 1, furnishing: 'furnished', completion: 'ready', images: ['https://img.example.com/a.jpg'],
-    amenities: ['Gym'], features: ['Sea view'], featured: false, agentId: null, isDemo: false,
+    amenities: ['Gym'], features: ['Sea view'], featured: false, agentId: null,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
   };
 }
 function agent(over: Record<string, unknown> = {}) {
   return {
     name: 'Sara Haddad', title: 'Consultant', phone: '+971 50 000 0101', whatsapp: '971500000101', email: 'sara@example.com',
-    languages: ['English'], specialties: [], bio: '', experienceYears: 5, photo: '', active: true, isDemo: false,
+    languages: ['English'], specialties: [], bio: '', experienceYears: 5, photo: '', active: true,
     createdAt: serverTimestamp(), ...over,
   };
 }
@@ -124,35 +123,6 @@ describe('properties', () => {
   });
   it('admins can delete', async () => {
     await assertSucceeds(deleteDoc(doc(who.admin().firestore(), 'properties/pub1')));
-  });
-});
-
-// ═════════════ demo data integrity ═════════════
-describe('demo data flag', () => {
-  it('only "demo-" ids may be marked isDemo, and they must be', async () => {
-    const db = who.admin().firestore();
-    await assertSucceeds(setDoc(doc(db, 'properties/demo-p2'), property({ isDemo: true })));
-    await assertFails(setDoc(doc(db, 'properties/realid'), property({ isDemo: true })));
-    await assertFails(setDoc(doc(db, 'properties/demo-p3'), property({ isDemo: false })));
-  });
-  it('the flag can never be changed after creation', async () => {
-    const db = who.admin().firestore();
-    await assertFails(updateDoc(doc(db, 'properties/pub1'), { isDemo: true, updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(doc(db, 'properties/demo-p1'), { isDemo: false, updatedAt: serverTimestamp() }));
-  });
-  it('a query for isDemo == true returns only demo records', async () => {
-    const snap = await getDocs(query(collection(who.admin().firestore(), 'properties'), where('isDemo', '==', true)));
-    const ids = snap.docs.map((d) => d.id);
-    if (ids.length !== 1 || ids[0] !== 'demo-p1') throw new Error(`unexpected demo ids: ${ids.join(',')}`);
-  });
-  it('categories, locations and agents follow the same rule', async () => {
-    const db = who.admin().firestore();
-    await assertSucceeds(setDoc(doc(db, 'categories/demo-c1'), { name: 'Villa', segment: 'residential', isDemo: true }));
-    await assertFails(setDoc(doc(db, 'categories/c2'), { name: 'Villa', segment: 'residential', isDemo: true }));
-    await assertSucceeds(setDoc(doc(db, 'locations/demo-l1'), { name: 'Marina', description: '', image: '', isDemo: true }));
-    await assertFails(setDoc(doc(db, 'locations/l2'), { name: 'Marina', description: '', image: '', isDemo: true }));
-    await assertSucceeds(setDoc(doc(db, 'agents/demo-a1'), agent({ isDemo: true })));
-    await assertFails(setDoc(doc(db, 'agents/a2'), agent({ isDemo: true })));
   });
 });
 
@@ -250,8 +220,8 @@ describe('agents, categories, config', () => {
   });
   it('categories are public to read, admin-only to write', async () => {
     await assertSucceeds(getDocs(collection(who.guest().firestore(), 'categories')));
-    await assertFails(setDoc(doc(who.user().firestore(), 'categories/c9'), { name: 'X', segment: 'residential', isDemo: false }));
-    await assertSucceeds(setDoc(doc(who.admin().firestore(), 'categories/c9'), { name: 'X', segment: 'residential', isDemo: false }));
+    await assertFails(setDoc(doc(who.user().firestore(), 'categories/c9'), { name: 'X', segment: 'residential' }));
+    await assertSucceeds(setDoc(doc(who.admin().firestore(), 'categories/c9'), { name: 'X', segment: 'residential' }));
   });
   it('only config/public is readable; only admins write it', async () => {
     await assertSucceeds(getDoc(doc(who.guest().firestore(), 'config/public')));

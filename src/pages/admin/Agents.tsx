@@ -15,7 +15,7 @@ const blank: AgentInput = { name: '', title: '', phone: '', whatsapp: '', email:
 
 function AgentForm({ initial, onDone }: { initial: Agent | null; onDone: () => void }) {
   const { toast } = useFeedback();
-  const [f, setF] = useState<AgentInput>(initial ? (({ id: _i, createdAt: _c, isDemo: _d, ...r }) => r)(initial) : blank);
+  const [f, setF] = useState<AgentInput>(initial ? (({ id: _i, createdAt: _c, ...r }) => r)(initial) : blank);
   const [err, setErr] = useState<Record<string, string>>({});
   const [langs, setLangs] = useState(f.languages.join(', '));
   const [spec, setSpec] = useState(f.specialties.join(', '));

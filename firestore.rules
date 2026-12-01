@@ -30,22 +30,14 @@ service cloud.firestore {
     function createdNow()  { return d().createdAt == request.time && d().updatedAt == request.time; }
     function touchedNow()  { return d().updatedAt == request.time && d().createdAt == resource.data.createdAt; }
 
-    // ---------- demo-data integrity ----------
-    // Only documents whose id starts with "demo-" may carry isDemo == true, and the
-    // flag can never change after creation. Auto-generated ids are alphanumeric, so a
-    // real record can never be marked as demo: "delete where isDemo == true" can only
-    // ever reach records created by the demo importer.
-    function demoFlagValid(id) { return d().isDemo is bool && d().isDemo == id.matches('^demo-.*'); }
-    function demoFlagUnchanged() { return d().isDemo == resource.data.isDemo; }
-
     // ═════════════ properties ═════════════
     function propertyKeys() {
       return ['reference', 'title', 'description', 'listingType', 'status', 'price',
               'categoryId', 'locationId', 'bedrooms', 'bathrooms', 'area', 'parking',
               'furnishing', 'completion', 'images', 'amenities', 'features', 'featured',
-              'agentId', 'isDemo', 'createdAt', 'updatedAt'];
+              'agentId', 'createdAt', 'updatedAt'];
     }
-    function validProperty(id) {
+    function validProperty() {
       let p = d();
       return exactKeys(propertyKeys())
         && str(p.reference, 3, 20)
@@ -66,16 +58,14 @@ service cloud.firestore {
         && listMax(p.amenities, 60)
         && listMax(p.features, 30)
         && p.featured is bool
-        && (p.agentId == null || str(p.agentId, 1, 64))
-        && demoFlagValid(id);
+        && (p.agentId == null || str(p.agentId, 1, 64));
     }
 
     match /properties/{id} {
       // Public: everything except drafts. List queries must filter status != 'draft'.
       allow get, list: if isAdmin() || resource.data.status != 'draft';
-      allow create: if isAdmin() && validProperty(id) && createdNow();
-      allow update: if isAdmin() && validProperty(id) && touchedNow()
-                    && demoFlagUnchanged()
+      allow create: if isAdmin() && validProperty() && createdNow();
+      allow update: if isAdmin() && validProperty() && touchedNow()
                     && d().reference == resource.data.reference;
       allow delete: if isAdmin();
     }
@@ -83,34 +73,28 @@ service cloud.firestore {
     // ═════════════ categories / locations ═════════════
     match /categories/{id} {
       allow get, list: if true;  // public taxonomy, read-only
-      allow create: if isAdmin() && exactKeys(['name', 'segment', 'isDemo'])
+      allow create, update: if isAdmin() && exactKeys(['name', 'segment'])
                     && str(d().name, 1, 60)
-                    && d().segment in ['residential', 'commercial']
-                    && demoFlagValid(id);
-      allow update: if isAdmin() && exactKeys(['name', 'segment', 'isDemo'])
-                    && str(d().name, 1, 60)
-                    && d().segment in ['residential', 'commercial']
-                    && demoFlagUnchanged();
+                    && d().segment in ['residential', 'commercial'];
       allow delete: if isAdmin();
     }
 
     function validLocation() {
-      return exactKeys(['name', 'description', 'image', 'isDemo'])
+      return exactKeys(['name', 'description', 'image'])
         && str(d().name, 1, 80)
         && str(d().description, 0, 600)
         && str(d().image, 0, 2048);
     }
     match /locations/{id} {
       allow get, list: if true;  // public taxonomy, read-only
-      allow create: if isAdmin() && validLocation() && demoFlagValid(id);
-      allow update: if isAdmin() && validLocation() && demoFlagUnchanged();
+      allow create, update: if isAdmin() && validLocation();
       allow delete: if isAdmin();
     }
 
     // ═════════════ agents ═════════════
     function agentKeys() {
       return ['name', 'title', 'phone', 'whatsapp', 'email', 'languages', 'specialties',
-              'bio', 'experienceYears', 'photo', 'active', 'isDemo', 'createdAt'];
+              'bio', 'experienceYears', 'photo', 'active', 'createdAt'];
     }
     function validAgent() {
       let a = d();
@@ -129,9 +113,9 @@ service cloud.firestore {
     }
     match /agents/{id} {
       allow get, list: if isAdmin() || resource.data.active == true;
-      allow create: if isAdmin() && validAgent() && demoFlagValid(id)
+      allow create: if isAdmin() && validAgent()
                     && d().createdAt == request.time;
-      allow update: if isAdmin() && validAgent() && demoFlagUnchanged()
+      allow update: if isAdmin() && validAgent()
                     && d().createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
     }

@@ -33,8 +33,6 @@ export interface Property {
   features: string[];
   featured: boolean;
   agentId: ID | null;
-  /** true only for records created by the admin "Import demo data" tool. */
-  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,7 +41,6 @@ export interface Category {
   id: ID;
   name: string;
   segment: 'residential' | 'commercial';
-  isDemo: boolean;
 }
 
 export interface Location {
@@ -51,7 +48,6 @@ export interface Location {
   name: string;
   description: string;
   image: string;
-  isDemo: boolean;
 }
 
 export interface Agent {
@@ -67,7 +63,6 @@ export interface Agent {
   experienceYears: number;
   photo: string; // optional data URL / URL; initials used when empty
   active: boolean;
-  isDemo: boolean;
   createdAt: string;
 }
 

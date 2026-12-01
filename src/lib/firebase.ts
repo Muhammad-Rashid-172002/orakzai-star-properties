@@ -56,8 +56,6 @@ export const COL = {
   adminProfiles: 'adminProfiles',
 } as const;
 export const PUBLIC_CONFIG_DOC = 'public';
-/** Ids of records created by the demo importer start with this prefix (enforced by firestore.rules). */
-export const DEMO_ID_PREFIX = 'demo-';
 
 type Services = { app: FirebaseApp; auth: Auth; db: Firestore };
 let services: Services | null = null;
