@@ -5,7 +5,10 @@
 export type ID = string;
 
 export type ListingType = 'sale' | 'rent';
-export type PropertyStatus = 'active' | 'under_offer' | 'sold' | 'rented' | 'draft';
+/** Available, Under offer, Sold and Rented are public. Draft is admin-only. */
+export type PropertyStatus = 'available' | 'under_offer' | 'sold' | 'rented' | 'draft';
+export const PROPERTY_STATUSES: PropertyStatus[] = ['available', 'under_offer', 'sold', 'rented', 'draft'];
+export const PUBLIC_PROPERTY_STATUSES: PropertyStatus[] = ['available', 'under_offer', 'sold', 'rented'];
 export type Completion = 'ready' | 'off_plan';
 export type Furnishing = 'furnished' | 'semi_furnished' | 'unfurnished';
 
@@ -30,6 +33,8 @@ export interface Property {
   features: string[];
   featured: boolean;
   agentId: ID | null;
+  /** true only for records created by the admin "Import demo data" tool. */
+  isDemo: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,6 +43,7 @@ export interface Category {
   id: ID;
   name: string;
   segment: 'residential' | 'commercial';
+  isDemo: boolean;
 }
 
 export interface Location {
@@ -45,6 +51,7 @@ export interface Location {
   name: string;
   description: string;
   image: string;
+  isDemo: boolean;
 }
 
 export interface Agent {
@@ -60,10 +67,12 @@ export interface Agent {
   experienceYears: number;
   photo: string; // optional data URL / URL; initials used when empty
   active: boolean;
+  isDemo: boolean;
   createdAt: string;
 }
 
-export type InquiryStatus = 'new' | 'contacted' | 'follow_up' | 'converted' | 'closed';
+export type InquiryStatus = 'new' | 'contacted' | 'in_progress' | 'closed';
+export const INQUIRY_STATUSES: InquiryStatus[] = ['new', 'contacted', 'in_progress', 'closed'];
 export type InquiryType = 'viewing' | 'property' | 'general' | 'sell';
 
 export interface InquiryNote {

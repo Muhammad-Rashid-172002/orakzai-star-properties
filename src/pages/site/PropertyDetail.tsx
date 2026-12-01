@@ -147,7 +147,7 @@ export default function PropertyDetail() {
           <div className="max-w-3xl">
             <div className="flex flex-wrap gap-2">
               <span className={`rounded-full px-3 py-1 text-[11.5px] font-bold uppercase tracking-[.14em] ${p.listingType === 'sale' ? 'btn-gold text-ink' : 'bg-ink text-white'}`}>{p.listingType === 'sale' ? 'For sale' : 'For rent'}</span>
-              {p.status !== 'active' && <span className="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold">{STATUS_LABEL[p.status]}</span>}
+              {p.status !== 'available' && <span className="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold">{STATUS_LABEL[p.status]}</span>}
               {p.featured && <span className="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold text-gold-deep">Featured</span>}
             </div>
             <h1 className="h-display mt-4 text-[34px] text-ink sm:text-[48px]" data-property-title>{p.title}</h1>

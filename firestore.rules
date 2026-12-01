@@ -1,0 +1,258 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Orakzai Star Properties: Cloud Firestore security rules
+//
+// Principles
+//  • Deny by default: any path not matched below is unreadable and unwritable.
+//  • Admin rights come ONLY from the `admin: true` custom claim on the ID token.
+//    Custom claims can only be set server-side with the Admin SDK, so nothing a
+//    browser does can grant them. Hiding buttons/routes is NOT the security.
+//  • Every write is shape-checked: allowed keys, types, lengths, enums, and
+//    server timestamps (clients cannot back-date or forge times).
+//  • Public visitors can read published listings and site config, and can
+//    create exactly one inquiry per 60 s per (anonymous) user. Nothing else.
+// ─────────────────────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- identity ----------
+    function signedIn() { return request.auth != null; }
+    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+
+    // ---------- shape helpers ----------
+    function d() { return request.resource.data; }
+    function str(v, min, max)  { return v is string && v.size() >= min && v.size() <= max; }
+    function intIn(v, min, max) { return v is int && v >= min && v <= max; }
+    function numIn(v, min, max) { return (v is int || v is float) && v >= min && v <= max; }
+    function listMax(v, max)    { return v is list && v.size() <= max; }
+    function exactKeys(keys)    { return d().keys().hasAll(keys) && d().keys().hasOnly(keys); }
+    function createdNow()  { return d().createdAt == request.time && d().updatedAt == request.time; }
+    function touchedNow()  { return d().updatedAt == request.time && d().createdAt == resource.data.createdAt; }
+
+    // ---------- demo-data integrity ----------
+    // Only documents whose id starts with "demo-" may carry isDemo == true, and the
+    // flag can never change after creation. Auto-generated ids are alphanumeric, so a
+    // real record can never be marked as demo: "delete where isDemo == true" can only
+    // ever reach records created by the demo importer.
+    function demoFlagValid(id) { return d().isDemo is bool && d().isDemo == id.matches('^demo-.*'); }
+    function demoFlagUnchanged() { return d().isDemo == resource.data.isDemo; }
+
+    // ═════════════ properties ═════════════
+    function propertyKeys() {
+      return ['reference', 'title', 'description', 'listingType', 'status', 'price',
+              'categoryId', 'locationId', 'bedrooms', 'bathrooms', 'area', 'parking',
+              'furnishing', 'completion', 'images', 'amenities', 'features', 'featured',
+              'agentId', 'isDemo', 'createdAt', 'updatedAt'];
+    }
+    function validProperty(id) {
+      let p = d();
+      return exactKeys(propertyKeys())
+        && str(p.reference, 3, 20)
+        && str(p.title, 3, 140)
+        && str(p.description, 0, 5000)
+        && p.listingType in ['sale', 'rent']
+        && p.status in ['available', 'under_offer', 'sold', 'rented', 'draft']
+        && numIn(p.price, 1, 10000000000)
+        && str(p.categoryId, 1, 64)
+        && str(p.locationId, 1, 64)
+        && intIn(p.bedrooms, 0, 50)
+        && intIn(p.bathrooms, 0, 50)
+        && intIn(p.parking, 0, 50)
+        && numIn(p.area, 1, 10000000)
+        && p.furnishing in ['furnished', 'semi_furnished', 'unfurnished']
+        && p.completion in ['ready', 'off_plan']
+        && listMax(p.images, 30)
+        && listMax(p.amenities, 60)
+        && listMax(p.features, 30)
+        && p.featured is bool
+        && (p.agentId == null || str(p.agentId, 1, 64))
+        && demoFlagValid(id);
+    }
+
+    match /properties/{id} {
+      // Public: everything except drafts. List queries must filter status != 'draft'.
+      allow get, list: if isAdmin() || resource.data.status != 'draft';
+      allow create: if isAdmin() && validProperty(id) && createdNow();
+      allow update: if isAdmin() && validProperty(id) && touchedNow()
+                    && demoFlagUnchanged()
+                    && d().reference == resource.data.reference;
+      allow delete: if isAdmin();
+    }
+
+    // ═════════════ categories / locations ═════════════
+    match /categories/{id} {
+      allow get, list: if true;  // public taxonomy, read-only
+      allow create: if isAdmin() && exactKeys(['name', 'segment', 'isDemo'])
+                    && str(d().name, 1, 60)
+                    && d().segment in ['residential', 'commercial']
+                    && demoFlagValid(id);
+      allow update: if isAdmin() && exactKeys(['name', 'segment', 'isDemo'])
+                    && str(d().name, 1, 60)
+                    && d().segment in ['residential', 'commercial']
+                    && demoFlagUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    function validLocation() {
+      return exactKeys(['name', 'description', 'image', 'isDemo'])
+        && str(d().name, 1, 80)
+        && str(d().description, 0, 600)
+        && str(d().image, 0, 2048);
+    }
+    match /locations/{id} {
+      allow get, list: if true;  // public taxonomy, read-only
+      allow create: if isAdmin() && validLocation() && demoFlagValid(id);
+      allow update: if isAdmin() && validLocation() && demoFlagUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // ═════════════ agents ═════════════
+    function agentKeys() {
+      return ['name', 'title', 'phone', 'whatsapp', 'email', 'languages', 'specialties',
+              'bio', 'experienceYears', 'photo', 'active', 'isDemo', 'createdAt'];
+    }
+    function validAgent() {
+      let a = d();
+      return exactKeys(agentKeys())
+        && str(a.name, 2, 80)
+        && str(a.title, 0, 80)
+        && str(a.phone, 0, 30)
+        && str(a.whatsapp, 0, 20) && a.whatsapp.matches('^[0-9]*$')
+        && str(a.email, 0, 254)
+        && listMax(a.languages, 20)
+        && listMax(a.specialties, 20)
+        && str(a.bio, 0, 2000)
+        && intIn(a.experienceYears, 0, 80)
+        && str(a.photo, 0, 2048)   // URL only; large data: URLs are rejected
+        && a.active is bool;
+    }
+    match /agents/{id} {
+      allow get, list: if isAdmin() || resource.data.active == true;
+      allow create: if isAdmin() && validAgent() && demoFlagValid(id)
+                    && d().createdAt == request.time;
+      allow update: if isAdmin() && validAgent() && demoFlagUnchanged()
+                    && d().createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // ═════════════ site configuration ═════════════
+    // config/public holds website content, company details and public settings.
+    match /config/{docId} {
+      allow get: if docId == 'public';
+      allow create, update: if isAdmin() && docId == 'public'
+                    && exactKeys(['content', 'company', 'settings', 'updatedAt'])
+                    && d().content is map
+                    && d().company is map
+                    && d().settings is map
+                    && d().content.size() <= 20
+                    && d().company.size() <= 20
+                    && d().settings.size() <= 20
+                    && d().company.whatsapp is string
+                    && d().company.whatsapp.matches('^[0-9]{0,20}$')
+                    && d().updatedAt == request.time;
+    }
+
+    // ═════════════ inquiries (private customer data) ═════════════
+    function rateLimitPath() {
+      return /databases/$(database)/documents/rateLimits/$(request.auth.uid);
+    }
+    function validSellDetails(s) {
+      return s is map
+        && s.keys().hasOnly(['location', 'propertyType', 'bedrooms', 'expectedPrice'])
+        && (!('location' in s) || str(s.location, 0, 100))
+        && (!('propertyType' in s) || str(s.propertyType, 0, 100))
+        && (!('bedrooms' in s) || str(s.bedrooms, 0, 20))
+        && (!('expectedPrice' in s) || str(s.expectedPrice, 0, 60));
+    }
+    function validNewInquiry(id) {
+      let q = d();
+      return q.keys().hasOnly(['type', 'name', 'email', 'phone', 'message', 'propertyId',
+                               'preferredDate', 'sellDetails', 'source', 'status', 'uid',
+                               'createdAt', 'updatedAt'])
+        && q.keys().hasAll(['type', 'name', 'email', 'phone', 'message', 'propertyId',
+                            'preferredDate', 'source', 'status', 'uid', 'createdAt', 'updatedAt'])
+        && q.type in ['viewing', 'property', 'general', 'sell']
+        && str(q.name, 2, 100)
+        && str(q.email, 5, 254) && q.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]{2,}$')
+        && str(q.phone, 7, 30) && q.phone.matches('^[+0-9 ()-]{7,30}$')
+        && str(q.message, 0, 2000)
+        && (q.propertyId == null
+            || (str(q.propertyId, 1, 64)
+                && exists(/databases/$(database)/documents/properties/$(q.propertyId))))
+        && (q.preferredDate == null
+            || (q.preferredDate is string && q.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('sellDetails' in q) || validSellDetails(q.sellDetails))
+        && str(q.source, 1, 60)
+        && q.status == 'new'
+        && q.uid == request.auth.uid
+        && createdNow()
+        // Abuse protection: the same batched write must advance this user's rate-limit
+        // document (allowed at most once per 60 s, see /rateLimits) and name this inquiry,
+        // so each write creates exactly one inquiry.
+        && getAfter(rateLimitPath()).data.last == request.time
+        && getAfter(rateLimitPath()).data.inquiryId == id;
+    }
+
+    match /inquiries/{id} {
+      allow create: if signedIn() && validNewInquiry(id);
+      allow get, list: if isAdmin();
+      allow update: if isAdmin()
+                    && d().diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                    && d().status in ['new', 'contacted', 'in_progress', 'closed']
+                    && d().updatedAt == request.time;
+      allow delete: if isAdmin();
+
+      match /notes/{noteId} {
+        allow get, list: if isAdmin();
+        allow create: if isAdmin() && exactKeys(['text', 'authorUid', 'createdAt'])
+                      && str(d().text, 1, 2000)
+                      && d().authorUid == request.auth.uid
+                      && d().createdAt == request.time;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // One document per (anonymous) visitor. Not readable by anyone.
+    match /rateLimits/{uid} {
+      function validLimit() {
+        return signedIn() && request.auth.uid == uid
+          && exactKeys(['last', 'inquiryId'])
+          && d().last == request.time
+          && str(d().inquiryId, 1, 64);
+      }
+      allow create: if validLimit();
+      allow update: if validLimit() && request.time > resource.data.last + duration.value(60, 's');
+    }
+
+    // ═════════════ admin-only records ═════════════
+    // Append-only activity log (no update/delete, so it doubles as an audit trail).
+    match /activity/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && exactKeys(['kind', 'message', 'actorUid', 'at'])
+                    && d().kind in ['property', 'inquiry', 'agent', 'settings', 'auth', 'demo']
+                    && str(d().message, 1, 300)
+                    && d().actorUid == request.auth.uid
+                    && d().at == request.time;
+    }
+
+    // Sequential listing references (OSP-1001, OSP-1002 …), advanced in a transaction.
+    match /counters/{id} {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && id == 'propertyRef' && exactKeys(['next'])
+                    && intIn(d().next, 1000, 999999);
+      allow update: if isAdmin() && id == 'propertyRef' && exactKeys(['next'])
+                    && d().next == resource.data.next + 1;
+    }
+
+    // Each admin's own profile (display name, phone). Never another admin's.
+    match /adminProfiles/{uid} {
+      allow get: if isAdmin() && request.auth.uid == uid;
+      allow create, update: if isAdmin() && request.auth.uid == uid
+                    && exactKeys(['name', 'phone', 'updatedAt'])
+                    && str(d().name, 1, 80)
+                    && str(d().phone, 0, 30)
+                    && d().updatedAt == request.time;
+    }
+  }
+}

@@ -21,16 +21,15 @@ export function timeAgo(iso: string) {
 }
 
 export const STATUS_LABEL: Record<PropertyStatus, string> = {
-  active: 'Active', under_offer: 'Under offer', sold: 'Sold', rented: 'Rented', draft: 'Draft',
+  available: 'Available', under_offer: 'Under offer', sold: 'Sold', rented: 'Rented', draft: 'Draft',
 };
 export const INQUIRY_LABEL: Record<InquiryStatus, string> = {
-  new: 'New', contacted: 'Contacted', follow_up: 'Follow-up', converted: 'Converted', closed: 'Closed',
+  new: 'New', contacted: 'Contacted', in_progress: 'In progress', closed: 'Closed',
 };
 export const INQUIRY_TONE: Record<InquiryStatus, string> = {
   new: 'bg-gold/15 text-[#7a5a06] ring-gold/40',
   contacted: 'bg-sky-50 text-sky-800 ring-sky-200',
-  follow_up: 'bg-violet-50 text-violet-800 ring-violet-200',
-  converted: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  in_progress: 'bg-violet-50 text-violet-800 ring-violet-200',
   closed: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
 };
 
@@ -40,5 +39,4 @@ export function waLink(number: string, text: string) {
 export const telLink = (n: string) => `tel:${n.replace(/[^\d+]/g, '')}`;
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-export const isPhone = (v: string) => v.replace(/[^\d]/g, '').length >= 7;
+export { isEmail, isPhone } from './validation';

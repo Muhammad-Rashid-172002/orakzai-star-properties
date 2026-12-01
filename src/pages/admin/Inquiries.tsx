@@ -9,9 +9,9 @@ import { Button, btnClass } from '@/components/ui/Button';
 import { EmptyState, Modal, useFeedback } from '@/components/ui/Feedback';
 import { Input, Select, Textarea } from '@/components/ui/Form';
 import { Img } from '@/components/ui/Img';
-import type { Inquiry, InquiryStatus } from '@/lib/types';
+import { INQUIRY_STATUSES, type Inquiry, type InquiryStatus } from '@/lib/types';
 
-const STATUSES = Object.keys(INQUIRY_LABEL) as InquiryStatus[];
+const STATUSES = INQUIRY_STATUSES;
 const TYPE_LABEL: Record<Inquiry['type'], string> = { viewing: 'Viewing', property: 'Property', general: 'General', sell: 'Valuation' };
 
 function Detail({ q, onClose }: { q: Inquiry; onClose: () => void }) {

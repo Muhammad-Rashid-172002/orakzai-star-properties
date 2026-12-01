@@ -60,9 +60,9 @@ export default function PropertyForm() {
   const initial: PropertyInput = useMemo(
     () =>
       existing
-        ? (({ id: _i, reference: _r, createdAt: _c, updatedAt: _u, ...rest }) => rest)(existing)
+        ? (({ id: _i, reference: _r, createdAt: _c, updatedAt: _u, isDemo: _d, ...rest }) => rest)(existing)
         : {
-            title: '', description: '', listingType: 'sale', status: 'active', price: 0, categoryId: categories[0]?.id ?? '', locationId: locations[0]?.id ?? '',
+            title: '', description: '', listingType: 'sale', status: 'available', price: 0, categoryId: categories[0]?.id ?? '', locationId: locations[0]?.id ?? '',
             bedrooms: 1, bathrooms: 1, area: 0, parking: 1, furnishing: 'unfurnished', completion: 'ready', images: [], amenities: [], features: [], featured: false,
             agentId: agents.find((a) => a.active)?.id ?? null,
           },

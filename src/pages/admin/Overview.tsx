@@ -10,8 +10,8 @@ import { ButtonLink } from '@/components/ui/Button';
 import { Img } from '@/components/ui/Img';
 import type { InquiryStatus } from '@/lib/types';
 
-const STATUS_COLORS: Record<InquiryStatus, string> = { new: '#D4A017', contacted: '#0ea5e9', follow_up: '#8b5cf6', converted: '#10b981', closed: '#a3a3a3' };
-const STATUS_NAMES: Record<InquiryStatus, string> = { new: 'New', contacted: 'Contacted', follow_up: 'Follow-up', converted: 'Converted', closed: 'Closed' };
+const STATUS_COLORS: Record<InquiryStatus, string> = { new: '#D4A017', contacted: '#0ea5e9', in_progress: '#8b5cf6', closed: '#10b981' };
+const STATUS_NAMES: Record<InquiryStatus, string> = { new: 'New', contacted: 'Contacted', in_progress: 'In progress', closed: 'Closed' };
 
 export default function Overview() {
   useDocumentTitle('Dashboard');
@@ -34,7 +34,7 @@ export default function Overview() {
     const byLocation = locations.map((l) => ({ label: l.name, value: properties.filter((p) => p.locationId === l.id).length })).sort((a, b) => b.value - a.value);
     const sources = Object.entries(inquiries.reduce<Record<string, number>>((m, q) => ((m[q.source] = (m[q.source] || 0) + 1), m), {})).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
     const saleValue = active.filter((p) => p.listingType === 'sale').reduce((t, p) => t + p.price, 0);
-    const converted = inquiries.filter((q) => q.status === 'converted').length;
+    const closed = inquiries.filter((q) => q.status === 'closed').length;
     return {
       total: properties.length,
       active: active.length,
@@ -44,7 +44,7 @@ export default function Overview() {
       pending: inquiries.filter((q) => q.status === 'new').length,
       last7: perDay.slice(7).reduce((t, d) => t + d.value, 0),
       perDay, byStatus, byLocation, sources, saleValue,
-      conversion: inquiries.length ? Math.round((converted / inquiries.length) * 100) : 0,
+      conversion: inquiries.length ? Math.round((closed / inquiries.length) * 100) : 0,
     };
   }, [properties, inquiries, locations]);
 
@@ -65,7 +65,7 @@ export default function Overview() {
         <StatCard label="For sale" value={s.sale} icon={<Tag className="h-5 w-5" />} sub={`${formatCompactAED(s.saleValue)} active value`} />
         <StatCard label="For rent" value={s.rent} icon={<KeyRound className="h-5 w-5" />} sub="Annual leases" />
         <StatCard label="Total inquiries" value={s.inq} icon={<Inbox className="h-5 w-5" />} sub={`${s.last7} in the last 7 days`} />
-        <StatCard label="Pending inquiries" value={s.pending} icon={<Clock className="h-5 w-5" />} sub={`${s.conversion}% conversion rate`} />
+        <StatCard label="Pending inquiries" value={s.pending} icon={<Clock className="h-5 w-5" />} sub={`${s.conversion}% closed`} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">

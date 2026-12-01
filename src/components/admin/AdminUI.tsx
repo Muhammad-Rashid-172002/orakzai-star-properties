@@ -47,7 +47,7 @@ export function InquiryBadge({ s }: { s: InquiryStatus }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-bold ring-1 ${INQUIRY_TONE[s]}`}>{INQUIRY_LABEL[s]}</span>;
 }
 const PS: Record<PropertyStatus, string> = {
-  active: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  available: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   under_offer: 'bg-amber-50 text-amber-800 ring-amber-200',
   sold: 'bg-neutral-900 text-gold ring-neutral-900',
   rented: 'bg-sky-50 text-sky-800 ring-sky-200',

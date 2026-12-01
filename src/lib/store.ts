@@ -81,12 +81,12 @@ export function useDB(): Database {
 export const getDB = () => db;
 
 /* ---------- Properties ---------- */
-export type PropertyInput = Omit<Property, 'id' | 'reference' | 'createdAt' | 'updatedAt'>;
+export type PropertyInput = Omit<Property, 'id' | 'reference' | 'createdAt' | 'updatedAt' | 'isDemo'>;
 
 export const properties = {
   create(input: PropertyInput) {
     const maxRef = db.properties.reduce((m, p) => Math.max(m, parseInt(p.reference.split('-')[1] || '1000', 10)), 1000);
-    const p: Property = { ...input, id: uid('prp'), reference: `OSP-${maxRef + 1}`, createdAt: now(), updatedAt: now() };
+    const p: Property = { ...input, id: uid('prp'), reference: `OSP-${maxRef + 1}`, isDemo: false, createdAt: now(), updatedAt: now() };
     commit((d) => ({ ...d, properties: [p, ...d.properties] }), { kind: 'property', message: `Listed "${p.title}"` });
     return p;
   },
@@ -140,10 +140,10 @@ export const inquiries = {
 };
 
 /* ---------- Agents ---------- */
-export type AgentInput = Omit<Agent, 'id' | 'createdAt'>;
+export type AgentInput = Omit<Agent, 'id' | 'createdAt' | 'isDemo'>;
 export const agents = {
   create(input: AgentInput) {
-    const a: Agent = { ...input, id: uid('agt'), createdAt: now() };
+    const a: Agent = { ...input, id: uid('agt'), isDemo: false, createdAt: now() };
     commit((d) => ({ ...d, agents: [...d.agents, a] }), { kind: 'agent', message: `Added agent ${a.name}` });
     return a;
   },
@@ -161,8 +161,8 @@ export const agents = {
 
 /* ---------- Taxonomies ---------- */
 export const categories = {
-  create(c: Omit<Category, 'id'>) {
-    commit((d) => ({ ...d, categories: [...d.categories, { ...c, id: uid('cat') }] }), { kind: 'settings', message: `Added category ${c.name}` });
+  create(c: Omit<Category, 'id' | 'isDemo'>) {
+    commit((d) => ({ ...d, categories: [...d.categories, { ...c, id: uid('cat'), isDemo: false }] }), { kind: 'settings', message: `Added category ${c.name}` });
   },
   update(id: string, patch: Partial<Category>) {
     commit((d) => ({ ...d, categories: d.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
@@ -173,8 +173,8 @@ export const categories = {
   },
 };
 export const locations = {
-  create(l: Omit<Location, 'id'>) {
-    commit((d) => ({ ...d, locations: [...d.locations, { ...l, id: uid('loc') }] }), { kind: 'settings', message: `Added location ${l.name}` });
+  create(l: Omit<Location, 'id' | 'isDemo'>) {
+    commit((d) => ({ ...d, locations: [...d.locations, { ...l, id: uid('loc'), isDemo: false }] }), { kind: 'settings', message: `Added location ${l.name}` });
   },
   update(id: string, patch: Partial<Location>) {
     commit((d) => ({ ...d, locations: d.locations.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
@@ -211,4 +211,5 @@ export const site = {
 };
 
 /* ---------- Selectors ---------- */
-export const isPublic = (p: Property) => p.status === 'active' || p.status === 'under_offer';
+/** Mirrors firestore.rules: every status except draft is publicly visible. */
+export const isPublic = (p: Property) => p.status !== 'draft';

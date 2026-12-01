@@ -36,7 +36,7 @@ export function PropertyCard({ p, location, category, index = 0, tilt = true }: 
         <div className="absolute left-4 top-4 flex flex-wrap gap-2">
           <span className={`rounded-full px-3 py-1 text-[11.5px] font-bold uppercase tracking-[.14em] ${sale ? 'btn-gold text-ink' : 'bg-white text-ink'}`}>{sale ? 'For sale' : 'For rent'}</span>
           {p.featured && <span className="flex items-center gap-1 rounded-full bg-ink/80 px-3 py-1 text-[11.5px] font-semibold text-gold backdrop-blur"><Star className="h-3 w-3 fill-gold" /> Featured</span>}
-          {p.status !== 'active' && <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold text-ink">{STATUS_LABEL[p.status]}</span>}
+          {p.status !== 'available' && <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold text-ink">{STATUS_LABEL[p.status]}</span>}
         </div>
         <p className="absolute bottom-4 left-4 right-4 font-display text-[24px] leading-none text-white drop-shadow">{priceLabel(p)}</p>
       </Link>

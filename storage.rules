@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Orakzai Star Properties: Cloud Storage security rules
+//
+// PREPARED, NOT IN USE. Cloud Storage for Firebase requires the Blaze plan, which
+// has not been approved. The app does not upload to Storage, and these rules must
+// not be deployed until Storage is approved. They are covered by the rules tests
+// so they are ready when it is.
+//
+//  • Only admins (custom claim) can upload or delete.
+//  • Uploads must be JPEG/PNG/WebP, 1 byte to 5 MB, with a safe file name.
+//  • Files are immutable (no overwrite); upload a new name instead.
+//  • Property images are readable by the public only while the listing is not a draft.
+//    Note: download URLs carry their own token and bypass these rules, so the app
+//    must not hand out download URLs for draft listings.
+// ─────────────────────────────────────────────────────────────────────────────
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() { return request.auth != null && request.auth.token.admin == true; }
+    function validImage(fileName) {
+      return fileName.matches('^[A-Za-z0-9_-]{1,64}[.](jpg|jpeg|png|webp)$')
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    function listingIsPublic(propertyId) {
+      return firestore.exists(/databases/(default)/documents/properties/$(propertyId))
+        && firestore.get(/databases/(default)/documents/properties/$(propertyId)).data.status != 'draft';
+    }
+
+    match /properties/{propertyId}/{fileName} {
+      allow read: if isAdmin() || listingIsPublic(propertyId);
+      allow create: if isAdmin() && validImage(fileName);
+      allow delete: if isAdmin();
+    }
+
+    match /agents/{agentId}/{fileName} {
+      allow read: if true;  // agent portraits are public; uploads are admin-only
+      allow create: if isAdmin() && validImage(fileName);
+      allow delete: if isAdmin();
+    }
+  }
+}

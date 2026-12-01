@@ -3,3 +3,23 @@ dist
 *.log
 .DS_Store
 media-src
+
+# Local environment (real config and debug tokens)
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Firebase CLI / emulator output
+.firebase/
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+
+# Private keys: never commit service-account credentials
+*service-account*.json
+*firebase-adminsdk*.json
+serviceAccountKey*.json
+
+# TypeScript incremental build cache
+*.tsbuildinfo

@@ -2,7 +2,7 @@ import type { Database, Inquiry, InquiryStatus, Property } from './types';
 import { IMG, photos } from './images';
 
 /** All seed content is DEMONSTRATION data — not verified real listings, people or reviews. */
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 
 const daysAgo = (d: number, h = 10) => {
   const t = new Date();
@@ -18,7 +18,7 @@ const AMENITIES = {
   office: ['Fitted', 'Pantry', 'Meeting rooms', 'Covered parking', '24/7 access', 'Central A/C', 'Metro access'],
 };
 
-type Seed = Omit<Property, 'id' | 'reference' | 'createdAt' | 'updatedAt' | 'status'> & {
+type Seed = Omit<Property, 'id' | 'reference' | 'createdAt' | 'updatedAt' | 'status' | 'isDemo'> & {
   status?: Property['status'];
   age: number;
 };
@@ -166,11 +166,11 @@ const P: Seed[] = [
   },
 ];
 
-const properties: Property[] = P.map(({ age, status, ...p }, i) => ({
+const properties: Omit<Property, 'isDemo'>[] = P.map(({ age, status, ...p }, i) => ({
   ...p,
   id: `prp-${i + 1}`,
   reference: `OSP-${1001 + i}`,
-  status: status ?? 'active',
+  status: status ?? 'available',
   createdAt: daysAgo(age),
   updatedAt: daysAgo(Math.max(0, age - 1)),
 }));
@@ -189,7 +189,7 @@ const people = [
   ['David Chen', 'd.chen@example.com', '+971 52 118 4450'],
   ['Fatima Yusuf', 'fatima.y@example.com', '+971 55 773 0919'],
 ];
-const statuses: InquiryStatus[] = ['new', 'new', 'contacted', 'follow_up', 'converted', 'closed', 'new', 'contacted', 'follow_up', 'new', 'converted', 'contacted'];
+const statuses: InquiryStatus[] = ['new', 'new', 'contacted', 'in_progress', 'closed', 'closed', 'new', 'contacted', 'in_progress', 'new', 'closed', 'contacted'];
 const msgs = [
   'I would like to arrange a viewing this weekend if possible.',
   'Is the price negotiable? Please share the service charges.',
@@ -221,19 +221,22 @@ const inquiries: Inquiry[] = Array.from({ length: 26 }, (_, i) => {
   };
 });
 
+/** Marks every record as demo data so it can be told apart from real records and bulk-removed safely. */
+const demo = <T extends object>(xs: T[]) => xs.map((x) => ({ ...x, isDemo: true }));
+
 export function createSeed(): Database {
   return {
     version: DB_VERSION,
-    properties,
-    categories: [
-      { id: 'cat-apartment', name: 'Apartment', segment: 'residential' },
-      { id: 'cat-villa', name: 'Villa', segment: 'residential' },
-      { id: 'cat-penthouse', name: 'Penthouse', segment: 'residential' },
-      { id: 'cat-townhouse', name: 'Townhouse', segment: 'residential' },
-      { id: 'cat-office', name: 'Office', segment: 'commercial' },
-      { id: 'cat-retail', name: 'Retail', segment: 'commercial' },
-    ],
-    locations: [
+    properties: demo(properties),
+    categories: demo([
+      { id: 'cat-apartment', name: 'Apartment', segment: 'residential' as const },
+      { id: 'cat-villa', name: 'Villa', segment: 'residential' as const },
+      { id: 'cat-penthouse', name: 'Penthouse', segment: 'residential' as const },
+      { id: 'cat-townhouse', name: 'Townhouse', segment: 'residential' as const },
+      { id: 'cat-office', name: 'Office', segment: 'commercial' as const },
+      { id: 'cat-retail', name: 'Retail', segment: 'commercial' as const },
+    ]),
+    locations: demo([
       { id: 'loc-downtown', name: 'Downtown Dubai', image: IMG.burjKhalifaDay, description: 'Home to Burj Khalifa, Dubai Mall and the Opera District — the city\'s most prestigious urban address.' },
       { id: 'loc-marina', name: 'Dubai Marina', image: IMG.marinaSea, description: 'Waterfront towers, yacht berths and the promenade, minutes from JBR beach.' },
       { id: 'loc-palm', name: 'Palm Jumeirah', image: IMG.palmAtlantis, description: 'Iconic island living with private beaches, signature villas and resort residences.' },
@@ -241,13 +244,13 @@ export function createSeed(): Database {
       { id: 'loc-jvc', name: 'Jumeirah Village Circle', image: IMG.communityTownhouses, description: 'A family-friendly community of townhouses and apartments with strong rental yields.' },
       { id: 'loc-ranches', name: 'Arabian Ranches', image: IMG.skylineVillas, description: 'Established villa community with golf, equestrian centre, parks and schools.' },
       { id: 'loc-hills', name: 'Dubai Hills Estate', image: IMG.skylinePalms, description: 'Green master community around an 18-hole championship golf course.' },
-    ],
-    agents: [
+    ]),
+    agents: demo([
       { id: 'agt-1', name: 'Sara Haddad', title: 'Senior Property Consultant', phone: '+971 50 000 0101', whatsapp: '971500000101', email: 'sara@orakzaistar.ae', languages: ['English', 'Arabic', 'French'], specialties: ['Downtown Dubai', 'Penthouses'], bio: 'Specialises in prime Downtown and Marina residences for international buyers.', experienceYears: 9, photo: '', active: true, createdAt: daysAgo(400) },
       { id: 'agt-2', name: 'Daniyal Khan', title: 'Villa & Waterfront Specialist', phone: '+971 50 000 0102', whatsapp: '971500000102', email: 'daniyal@orakzaistar.ae', languages: ['English', 'Urdu', 'Hindi', 'Pashto'], specialties: ['Palm Jumeirah', 'Villas'], bio: 'Advises families and investors on villa communities and beachfront homes.', experienceYears: 7, photo: '', active: true, createdAt: daysAgo(380) },
       { id: 'agt-3', name: 'Layla Mansour', title: 'Leasing Manager', phone: '+971 50 000 0103', whatsapp: '971500000103', email: 'layla@orakzaistar.ae', languages: ['English', 'Arabic'], specialties: ['Leasing', 'JVC', 'Dubai Marina'], bio: 'Leads residential leasing, from tenant matching to tenancy contracts and Ejari.', experienceYears: 6, photo: '', active: true, createdAt: daysAgo(300) },
       { id: 'agt-4', name: 'James Whitmore', title: 'Commercial Property Advisor', phone: '+971 50 000 0104', whatsapp: '971500000104', email: 'james@orakzaistar.ae', languages: ['English'], specialties: ['Offices', 'Retail', 'Business Bay'], bio: 'Helps businesses lease and acquire offices and retail space across Dubai.', experienceYears: 11, photo: '', active: true, createdAt: daysAgo(250) },
-    ],
+    ]),
     inquiries,
     content: {
       heroEyebrow: 'Luxury real estate in Dubai',
@@ -286,7 +289,7 @@ export function createSeed(): Database {
     activities: [
       { id: 'act-1', kind: 'property', message: 'Listed "Investor Studio, Business Bay"', at: daysAgo(20) },
       { id: 'act-2', kind: 'property', message: 'Marked "Classic 3 Bedroom Villa" as Under Offer', at: daysAgo(6) },
-      { id: 'act-3', kind: 'inquiry', message: 'Inquiry from Hamad Al Suwaidi converted', at: daysAgo(4) },
+      { id: 'act-3', kind: 'inquiry', message: 'Inquiry from Hamad Al Suwaidi closed', at: daysAgo(4) },
       { id: 'act-4', kind: 'property', message: 'Featured "Sky Penthouse with Burj Khalifa Views"', at: daysAgo(3) },
       { id: 'act-5', kind: 'agent', message: 'Updated profile for Layla Mansour', at: daysAgo(2) },
     ],
